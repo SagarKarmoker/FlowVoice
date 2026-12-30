@@ -11,6 +11,13 @@ Measured on a Ryzen 5 5600G: **36–76× realtime** for file transcription, **2�
 WER 5.9–10% on LibriSpeech clips, end-of-turn insertion in **0.12 s** (English) / **0.3–0.5 s** (Bengali). Details:
 [docs/benchmark.md](docs/benchmark.md).
 
+## What it looks like
+
+![The FlowVoice Dictation view: a dark ink chamber where the words appear, the Exact and Refine processor switch, and both language packs reported ready in the rail](docs/screenshots/dictation.png)
+
+*Idle, with both language packs ready: the ink chamber is where the words land, Exact/Refine sits below it, and the rail
+reports what the machine can do — here on Linux x86-64 with PipeWire capture. Screenshot from this machine, unedited.*
+
 ## Documentation
 
 Full set in [`docs/`](docs/README.md):
