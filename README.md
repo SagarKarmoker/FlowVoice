@@ -22,6 +22,12 @@ WER 5.9–10% on LibriSpeech clips, end-of-turn insertion in **0.12 s** (English
 *Idle, with both language packs ready: the ink chamber is where the words land, Exact/Refine sits below it, and the rail
 reports what the machine can do — here on Linux x86-64 with PipeWire capture. Screenshot from this machine, unedited.*
 
+## Landing page
+
+[`index.html`](index.html) at the root is the product page: one file, HTML plus Tailwind, no build step. It is deployed
+as an assets-only Worker and served at **<https://flowvoice.sagarkarmoker.me>**; how that is done, and how to redeploy
+it, is in [docs/landing-page.md](docs/landing-page.md).
+
 ## Documentation
 
 Full set in [`docs/`](docs/README.md):

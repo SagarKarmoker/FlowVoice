@@ -8,6 +8,7 @@ shortcut, speak, and the words land in whatever app has focus. Recognition is [T
 | --- | --- |
 | [architecture.md](architecture.md) | You want to know how the pieces fit: UI → core → audio/ASR/text/insertion, and why. |
 | [installation.md](installation.md) | You are installing, building or packaging FlowVoice on Linux, macOS or Windows — including where the `.deb` / AppImage / dmg / msi end up. |
+| [landing-page.md](landing-page.md) | You are changing or redeploying the product page — the Worker, the custom domain and the redirect rule that has to let it through. |
 | [usage.md](usage.md) | You are using the app: widget, shortcut, modes, dictionary, history. |
 | [models.md](models.md) | You need to know what is downloaded, where it lives, and what the licences allow. |
 | [text-processing.md](text-processing.md) | You are changing what happens between the recognizer and the app (Exact/Refine/Dictionary). |
