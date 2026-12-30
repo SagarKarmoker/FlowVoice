@@ -213,7 +213,7 @@ scripts/                      test · coverage · launcher · sample generator
 ```
 
 The coverage gate measures every crate and app module except the files that only perform effects on the OS
-(microphone, `curl`/`gzip`, clipboard/process spawning, Tauri builder, tray, window APIs, process entry points) —
+(microphone, `curl`/`gzip`/`tar`, clipboard/process spawning, Tauri builder, tray, window APIs, process entry points) —
 listed, with reasons, in [docs/testing.md](docs/testing.md).
 
 ## Licences

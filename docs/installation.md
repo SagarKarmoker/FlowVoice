@@ -126,13 +126,50 @@ and `~/.local/share/flowvoice`).
 
 ### Windows (built on Windows)
 
+Like macOS, the Windows installers cannot be produced on Linux: they are assembled by WiX and NSIS against MSVC
+output.
+
+**What a Windows machine needs**
+
+| | |
+| --- | --- |
+| Windows | 10 (1809+) or 11, x64 or arm64 |
+| Visual Studio Build Tools 2022 | the **Desktop development with C++** workload — MSVC, the Windows SDK and `link.exe`. No full Visual Studio required |
+| Rust | 1.85+, the `x86_64-pc-windows-msvc` toolchain (rustup's default on Windows) |
+| Node | 20+, for the UI build only |
+| WebView2 | preinstalled on Windows 11 and up-to-date Windows 10; otherwise the installer fetches the bootstrapper (`bundle.windows.webviewInstallMode` in `tauri.conf.json`) |
+| Disk | ~6 GiB for `target\`, plus ~83 MiB of models on first run |
+| Bundle tools | WiX and NSIS are downloaded by Tauri on the first `tauri build`; nothing to install by hand |
+
 ```powershell
-bash scripts/package.sh     # or run the two steps by hand: npm run build; cargo tauri build
+winget install --id Rustlang.Rustup
+winget install --id OpenJS.NodeJS.LTS
+winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --quiet --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+
+git clone https://github.com/SagarKarmoker/FlowVoice
+cd FlowVoice
+bash scripts/package.sh        # Git Bash, or run the two steps by hand:
+npm --prefix apps/flowvoice-desktop install
+npm --prefix apps/flowvoice-desktop run tauri build
 ```
 
 Artifacts: `target\release\bundle\msi\FlowVoice_0.1.0_x64_en-US.msi` (WiX) and
 `target\release\bundle\nsis\FlowVoice_0.1.0_x64-setup.exe`. Both install to `%LOCALAPPDATA%\FlowVoice` with a
-Start-menu entry; uninstall from *Settings → Apps*. Unsigned builds trigger SmartScreen.
+Start-menu entry; uninstall from *Settings → Apps*.
+
+**What Windows already has, and what it does not**
+
+| Need | Windows | Note |
+| --- | --- | --- |
+| Microphone | WASAPI through `cpal` | no permission prompt; *Settings → Privacy → Microphone* must allow desktop apps |
+| Insertion | PowerShell `SendKeys` (`^v`) | built in, nothing to install; the app restores the previous clipboard itself |
+| Focused window title | PowerShell | same call as insertion |
+| Downloads | `curl.exe` | ships with Windows 10 1803+ |
+| Decompression | `tar.exe` (bsdtar) | Windows has no `gzip`, so `download.rs` extracts the model packs with `tar -xzf … -O` |
+| Models, settings | `%LOCALAPPDATA%\flowvoice\models`, `%APPDATA%\com.flowvoice.desktop` | `LOCALAPPDATA`/`USERPROFILE` are read when `XDG_DATA_HOME`/`HOME` are unset |
+
+Unsigned builds trigger SmartScreen ("Windows protected your PC" → *More info* → *Run anyway*). Signing needs an
+Authenticode certificate and `bundle.windows.certificateThumbprint` / `digestAlgorithm` in `tauri.conf.json`.
 
 ### By hand, on any OS
 

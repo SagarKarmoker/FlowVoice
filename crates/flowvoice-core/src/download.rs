@@ -1,4 +1,5 @@
-//! Fetching one model file: `curl` for the download, `gzip` for the decompression.
+//! Fetching one model file: `curl` for the download, `gzip` (or bsdtar on Windows, which ships no `gzip`) for the
+//! decompression.
 //!
 //! Kept apart from [`crate::store`] so the scheduling logic there can be tested with a fake downloader, and this
 //! file stays the only place that spawns processes. Excluded from the coverage gate (see `docs/testing.md`).
@@ -28,17 +29,31 @@ pub fn fetch(asset: &Asset, dir: &Path) -> Result<(), String> {
     }
 
     let out = std::fs::File::create(&dst).map_err(|e| format!("cannot write {}: {e}", dst.display()))?;
-    let status = Command::new("gzip")
-        .args(["-dc"])
-        .arg(&gz)
-        .stdout(out)
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|e| format!("cannot run gzip: {e}"))?;
+    let status = decompress(&gz, out).map_err(|e| format!("cannot decompress {gz_hint}: {e}", gz_hint = asset.file))?;
     let _ = std::fs::remove_file(&gz);
     if !status.success() {
         let _ = std::fs::remove_file(&dst);
         return Err(format!("gunzip failed for {}", asset.remote));
     }
     Ok(())
+}
+
+/// `gzip -dc` on the platforms that have it; Windows ships bsdtar instead, which writes the decompressed bytes to
+/// stdout with `-O`. Both streams end up where the caller pointed them.
+fn decompress(gz: &Path, out: std::fs::File) -> std::io::Result<std::process::ExitStatus> {
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = Command::new("tar");
+        command.args(["-xzf"]).arg(gz).arg("-O");
+        command
+    };
+
+    #[cfg(not(windows))]
+    let mut command = {
+        let mut command = Command::new("gzip");
+        command.args(["-dc"]).arg(gz);
+        command
+    };
+
+    command.stdout(out).stderr(Stdio::null()).status()
 }

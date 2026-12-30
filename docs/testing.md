@@ -43,7 +43,7 @@ Audio fixtures: `crates/flowvoice-core/tests/fixtures/*.wav` — LibriSpeech dev
 | Excluded | Why | Where the decisions live instead |
 | --- | --- | --- |
 | `vendor/tinyasr/**` | third-party upstream, vendored | its own repository and tests |
-| `crates/flowvoice-core/src/download.rs` | spawns `curl` and `gzip` | `Store::ensure_via` is tested with a fake downloader |
+| `crates/flowvoice-core/src/download.rs` | spawns `curl` and `gzip`/`tar` | `Store::ensure_via` is tested with a fake downloader |
 | `crates/flowvoice-core/src/audio/mic_pw.rs`, `mic_cpal.rs` | open real audio devices | `Frames`/`FileFrames` (tested) is the seam |
 | `crates/flowvoice-platform/src/system.rs` | clipboard, `PATH` lookup, process spawning | every plan and flow in `lib.rs` is tested with `Fake` effects |
 | `apps/flowvoice-cli/src/main.rs` | process entry point | the whole CLI is a library (`flowvoice_cli`), tested |

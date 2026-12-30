@@ -18,7 +18,8 @@ automatically on first launch: the desktop app starts the download in the backgr
 widget and the Dictation tab. No tab detour, no manual step.
 
 The files are gzipped on the Hugging Face side and must be **uncompressed** before `Models::load_file` — that is
-handled by the downloader (`curl` + `gzip -dc`). If you fetch them by hand, decompress them yourself.
+handled by the downloader (`curl` + `gzip -dc`, or `tar -xzf … -O` on Windows, which ships no `gzip`). If you fetch
+them by hand, decompress them yourself.
 
 ```bash
 # what the app does, by hand

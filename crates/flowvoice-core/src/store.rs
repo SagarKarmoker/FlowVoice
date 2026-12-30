@@ -93,17 +93,31 @@ pub struct Store {
     dir: PathBuf,
 }
 
+/// Where this platform keeps per-user data: `XDG_DATA_HOME` on Linux and macOS, `LOCALAPPDATA` on Windows (where
+/// neither `XDG_DATA_HOME` nor `HOME` is normally set). Split out so the choice itself is visible in one place.
+fn data_home() -> Option<PathBuf> {
+    #[cfg(windows)]
+    let key = "LOCALAPPDATA";
+    #[cfg(not(windows))]
+    let key = "XDG_DATA_HOME";
+
+    std::env::var_os(key).map(PathBuf::from)
+}
+
 impl Store {
     pub fn new(dir: impl Into<PathBuf>) -> Store {
         Store { dir: dir.into() }
     }
 
-    /// `$FLOWVOICE_DIR/models`, else `$XDG_DATA_HOME/flowvoice/models`, else `~/.local/share/flowvoice/models`.
+    /// `$FLOWVOICE_DIR/models`, else `$XDG_DATA_HOME/flowvoice/models` (or `%LOCALAPPDATA%` on Windows), else
+    /// `~/.local/share/flowvoice/models`.
     pub fn default_dir() -> PathBuf {
         Self::default_dir_in(
             std::env::var_os("FLOWVOICE_DIR").map(PathBuf::from),
-            std::env::var_os("XDG_DATA_HOME").map(PathBuf::from),
-            std::env::var_os("HOME").map(PathBuf::from),
+            data_home(),
+            std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(PathBuf::from),
         )
     }
 
