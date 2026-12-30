@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Hardened runtime is on for release builds, so every capability has to be declared:
+       - audio-input: the microphone, used while a dictation is being recorded.
+       - apple-events: the paste keystroke sent to the focused app through System Events.
+       - disable-library-validation: cpal/WebKit load what the bundle ships; not needed once fully signed, but harmless
+         for local builds and required while the binary is ad-hoc signed. -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+  <key>com.apple.security.automation.apple-events</key>
+  <true/>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+</dict>
+</plist>

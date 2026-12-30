@@ -73,14 +73,56 @@ inside any package; the app downloads them on first launch (see [models.md](mode
 
 ### macOS (built on macOS)
 
+macOS bundles cannot be produced on Linux: the `.app` is assembled with Apple's toolchain and signed with `codesign`,
+and the microphone and System Events permissions only exist on a Mac. Build there, or in a macOS CI runner.
+
+**What a Mac needs**
+
+| | |
+| --- | --- |
+| macOS | 10.15 (Catalina) or newer — the `minimumSystemVersion` in `tauri.conf.json` |
+| Xcode Command Line Tools | `xcode-select --install`; provides `clang`, `codesign`, `hdiutil`. The full Xcode app is not required |
+| Rust | 1.85+ from <https://rustup.rs>, plus the target for the machine's architecture |
+| Node | 20+, for the UI build only |
+| Tauri deps | none beyond the above: WebKit is the system framework, `cpal` links CoreAudio directly |
+| Disk | ~6 GiB for `target/`, plus ~83 MiB of models that download on first run |
+
+Nothing else is installed: no Homebrew packages, no `osascript` add-on (it ships with macOS), no audio SDK.
+
 ```bash
-./scripts/package.sh
-open target/release/bundle/dmg/FlowVoice_0.1.0_*.dmg      # drag to /Applications
-rm -rf /Applications/FlowVoice.app                        # uninstall
+# once
+xcode-select --install
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+rustup target add aarch64-apple-darwin          # Apple silicon; x86_64-apple-darwin for Intel
+node --version                                  # 20+
+
+# every build
+./scripts/package.sh                            # .app + .dmg in target/release/bundle/
+open target/release/bundle/dmg/FlowVoice_0.1.0_*.dmg    # drag FlowVoice into /Applications
+```
+
+Apple silicon and Intel in one download, if both targets are installed:
+
+```bash
+npm --prefix apps/flowvoice-desktop run tauri build -- --target universal-apple-darwin
 ```
 
 Artifacts: `target/release/bundle/macos/FlowVoice.app` and `target/release/bundle/dmg/FlowVoice_0.1.0_<arch>.dmg`.
-Add FlowVoice under **System Settings → Privacy & Security → Accessibility**, or synthetic paste is silently dropped.
+
+**Permissions the first run asks for** — both are in `Info.plist`, so macOS shows a prompt instead of silently refusing:
+
+| Prompt | Why | Where to change it later |
+| --- | --- | --- |
+| Microphone | recording while the shortcut is held | System Settings → Privacy & Security → Microphone |
+| System Events / Accessibility | the paste keystroke that inserts the text | System Settings → Privacy & Security → Accessibility |
+
+The app is ad-hoc signed by Tauri, so Gatekeeper warns on first open: right-click → Open, or
+`xattr -dr com.apple.quarantine /Applications/FlowVoice.app`. For distribution, set `bundle.macOS.signingIdentity` and
+notarize; `entitlements.plist` already declares `com.apple.security.device.audio-input` and
+`com.apple.security.automation.apple-events`, which hardened runtime requires.
+
+Uninstall: `rm -rf /Applications/FlowVoice.app` (settings and models stay in `~/Library/Application Support`
+and `~/.local/share/flowvoice`).
 
 ### Windows (built on Windows)
 

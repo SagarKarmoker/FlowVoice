@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The microphone prompt macOS shows the first time a dictation starts. Without this key the app is denied access
+       without ever asking, and the widget shows "waiting for the shortcut" forever. -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>FlowVoice records speech only while you hold the dictation shortcut or press Start dictation. Audio is transcribed on this Mac and never uploaded.</string>
+
+  <!-- Insertion sends one paste keystroke through System Events; macOS asks for this instead of failing silently. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>FlowVoice sends the paste keystroke to whichever app has focus, so the transcribed text lands where you were typing.</string>
+
+  <!-- Spelled out so a notarized build does not need a reviewer to guess. -->
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.productivity</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>10.15</string>
+</dict>
+</plist>
