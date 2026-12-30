@@ -18,7 +18,7 @@ domain bound to that script:
 | Worker | `flowvoice` (assets only — no `main_module`, no JavaScript) |
 | Custom domain | `flowvoice.sagarkarmoker.me`, zone `sagarkarmoker.me` |
 | DNS | proxied AAAA `100::` in the zone, created by the custom-domain binding |
-| Asset config | `html_handling: auto-trailing-slash`, `not_found_handling: 404-page` |
+| Asset config | `html_handling: auto-trailing-slash`, `not_found_handling: single-page-application` |
 | workers.dev | <https://flowvoice.sagarkarmoker.workers.dev> (same content) |
 
 ### Deploying a change
@@ -71,12 +71,25 @@ so every other host keeps redirecting while the subdomain reaches the Worker. `s
 `http_request_dynamic_redirect` phase (`'skip' is not a valid value for action`), which is why the rule was narrowed
 instead of preceded by an exception. The apex and `www` are unproxied (Vercel) and were never affected.
 
+Anyone who loaded the subdomain while that rule was live has a **permanent (301) redirect cached in their browser**, and
+the browser will keep sending them to `sagarkarmoker.is-a.dev` even though the server now answers `200`. The server
+cannot revoke a cached 301: the browser cache is cleared with a hard reload (Ctrl/Cmd+Shift+R), DevTools → Network →
+*Disable cache*, or browsing data for the site. A private window is the quickest way to confirm the fix is live.
+
+### Any path renders the page
+
+`not_found_handling` is `single-page-application`, so a stray URL such as
+`https://flowvoice.sagarkarmoker.me/sagarkarmoker.is-a.dev` — the sort of thing a mistyped or stale link produces —
+returns the landing page with `200` instead of a bare 404, and never redirects anywhere. The API value is
+`single-page-application`; `single-page-app` is rejected (`not_found_handling must be one of single-page-application,
+404-page, none`).
+
 ## Checking a deploy
 
 ```bash
 curl -sS -o /tmp/live.html -w '%{http_code}\n' https://flowvoice.sagarkarmoker.me/
 sha256sum /tmp/live.html index.html     # the two must match
-curl -sS -o /dev/null -w '%{http_code}\n' https://flowvoice.sagarkarmoker.me/nope   # 404, not a redirect
+curl -sS -o /dev/null -w '%{http_code}\n' https://flowvoice.sagarkarmoker.me/some/path  # 200, the page itself
 ```
 
 The Worker serves the file with `cache-control: public, max-age=0, must-revalidate` and an `etag` equal to the asset
