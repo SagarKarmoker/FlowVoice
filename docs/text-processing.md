@@ -7,6 +7,9 @@ Between the recognizer's words and the text that appears in your app there are t
 tinyasr words → Mode (Exact | Refine) → dictionary replacements → insertion
 ```
 
+Which mode runs is decided per dictation, from the focused window's title: shells and editors get Exact, everything
+else gets Refine, so both are active in a single session (`logic::mode_for`). Pin one in Preferences to override.
+
 The processor lives in `crates/flowvoice-refine`; it is pure (text in, text out) and covered by unit tests.
 
 ## Modes
@@ -61,8 +64,8 @@ refine:  "So hello, world.\n\nSecond thought"
 ### When the mode is applied
 
 At **insertion time**, on the final text — not while you speak. The widget shows what the recognizer wrote; the mode
-shapes what lands in the app. That keeps the live view honest and means switching modes does not require a
-re-dictation.
+shapes what lands in the app. That keeps the live view honest, and it is why the mode can be picked from the window
+the text is going into: nothing has been rewritten yet when the choice is made.
 
 ## Dictionary
 

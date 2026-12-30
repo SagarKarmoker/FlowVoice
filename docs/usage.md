@@ -44,7 +44,21 @@ Preferences shows the error and keeps the old shortcut.
 - **Refine** — drops fillers, applies spoken punctuation and commands, fixes sentence case, respects the dictionary.
   Details and the full command table: [text-processing.md](text-processing.md).
 
-Switching modes takes effect on the next dictation; history records which mode produced each entry.
+**Both run at the same time.** There is nothing to switch between dictations: before each one the app looks at the
+focused window's title and picks the processor that fits it.
+
+| The window you are typing in | Processor |
+| --- | --- |
+| a shell — `terminal`, `console`, `kitty`, `alacritty`, `wezterm`, `xterm`, `tmux`, `zsh`, `bash`, `fish`, `pwsh`, `powershell` | Exact |
+| an editor or IDE — `vim`, `nvim`, `emacs`, `nano`, `helix`, `micro`, `code`, `zed`, `sublime`, `intellij`, `pycharm`, `webstorm`, `goland`, `clion`, `android studio`, `xcode`, … | Exact |
+| anything else — a browser, a chat box, a mail composer, nothing focused | Refine |
+
+Words are matched whole from the title, so `Fisher Price — website` stays prose and `~/src — fish` is a shell. If a
+title mentions both, the shell wins: the command is the thing being typed.
+
+Turn the rule off in **Preferences → Choose the processor from the window**, or from the Dictation tab, where *Pin
+Exact* / *Pin Refine* fix one processor for every app and *Route by window* brings the rule back. History records the
+mode each entry actually used, so a refined sentence and an exact command sit side by side in the same list.
 
 ## Language
 

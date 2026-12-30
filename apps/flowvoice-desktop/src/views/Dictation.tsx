@@ -15,6 +15,10 @@ export function DictationView({
   const open = live.startsWith(committed) ? live.slice(committed.length) : "";
   const language = update?.label ?? LANG_LABEL[settings.lang] ?? settings.lang;
   const ready = info?.ready ?? false;
+  // With the window rule on, both processors are live at once: Exact for shells and editors, Refine for everything
+  // else. Pinned, one of them is off — which is what the two cards then show.
+  const exactOn = settings.routeByApp || settings.mode === "exact";
+  const refineOn = settings.routeByApp || settings.mode === "refine";
 
   return (
     <>
@@ -86,36 +90,67 @@ export function DictationView({
       </div>
 
       <div className="grid-2">
-        <div className={`card ${settings.mode === "exact" ? "lavender-panel" : ""}`} style={{ padding: 32 }}>
+        <div className={`card ${exactOn ? "lavender-panel" : ""}`} style={{ padding: 32 }}>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h3>Exact</h3>
-            {settings.mode === "exact" ? <Badge tone="muted" square>active</Badge> : null}
+            {exactOn ? <Badge tone="muted" square>{settings.routeByApp ? "shells & editors" : "active"}</Badge> : null}
           </div>
           <p className="lede" style={{ marginTop: 8 }}>
             What the recognizer heard, untouched. For terminals, code and editors where a helpful rewrite is a bug.
           </p>
           <p className="serif-stat" style={{ marginTop: 20, fontSize: 32 }}>
-            {settings.mode === "exact" ? "on" : "off"}
+            {exactOn ? "on" : "off"}
           </p>
-          <button type="button" className="btn btn-secondary btn-small" style={{ marginTop: 16 }} onClick={() => void save({ mode: "exact" })}>
-            Use Exact
-          </button>
+          {settings.routeByApp ? null : (
+            <button type="button" className="btn btn-secondary btn-small" style={{ marginTop: 16 }} onClick={() => void save({ mode: "exact" })}>
+              Use Exact
+            </button>
+          )}
         </div>
 
         <div className="chamber-sm">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <h3>Refine</h3>
-            {settings.mode === "refine" ? <Badge tone="lavender" square>active</Badge> : null}
+            {refineOn ? <Badge tone="lavender" square>{settings.routeByApp ? "everywhere else" : "active"}</Badge> : null}
           </div>
           <p className="lede" style={{ marginTop: 8 }}>
             Drops “um”, applies spoken punctuation and “new paragraph”, fixes sentence case, respects your dictionary.
           </p>
           <p className="serif-stat" style={{ marginTop: 20, fontSize: 32 }}>
-            {settings.mode === "refine" ? "on" : "off"}
+            {refineOn ? "on" : "off"}
           </p>
-          <button type="button" className="btn btn-outline-cream btn-small" style={{ marginTop: 16 }} onClick={() => void save({ mode: "refine" })}>
-            Use Refine
-          </button>
+          {settings.routeByApp ? null : (
+            <button type="button" className="btn btn-outline-cream btn-small" style={{ marginTop: 16 }} onClick={() => void save({ mode: "refine" })}>
+              Use Refine
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16, padding: 24 }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
+          <div style={{ maxWidth: "62ch" }}>
+            <h3>Which one runs</h3>
+            <p className="lede" style={{ marginTop: 8 }}>
+              {settings.routeByApp
+                ? "Both, decided by the window you are typing in: a shell or an editor gets the exact words, everything else is refined. Nothing to switch while you speak."
+                : `Pinned to ${settings.mode}. Every window gets the same processor until you turn the window rule back on.`}
+            </p>
+          </div>
+          {settings.routeByApp ? (
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => void save({ mode: "exact", routeByApp: false })}>
+                Pin Exact
+              </button>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => void save({ mode: "refine", routeByApp: false })}>
+                Pin Refine
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-primary btn-small" onClick={() => void save({ routeByApp: true })}>
+              Route by window
+            </button>
+          )}
         </div>
       </div>
 

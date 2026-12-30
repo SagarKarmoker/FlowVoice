@@ -194,8 +194,10 @@ scripts/                      test · coverage · launcher · sample generator
 - **Two languages, decided per dictation.** TinyASR takes exactly one language, so the app buffers the first second,
   asks `tinylid` which of the loaded packs is spoken, and opens a session in that language. Pinning English or
   Bengali skips the guess.
-- **Exact or Refine.** Raw words for terminals and code; fillers, spoken punctuation ("comma", "new paragraph",
-  "scratch that", "দাঁড়ি", "নতুন লাইন"), sentence case and your dictionary for prose.
+- **Exact and Refine, both at once.** The focused window decides which one runs: a shell or an editor gets the
+  recognizer's words untouched, everything else gets fillers dropped, spoken punctuation applied ("comma", "new
+  paragraph", "scratch that", "দাঁড়ি", "নতুন লাইন"), sentence case and your dictionary. Pin one processor if you would
+  rather it never vary.
 - **A real dictionary.** Phrases bias the recognizer before it decodes (`ফ্লোভয়েস`, `FlowVoice`, names, brands);
   replacements rewrite whole words after recognition. The focused window's title is used as context when no phrases
   are set.

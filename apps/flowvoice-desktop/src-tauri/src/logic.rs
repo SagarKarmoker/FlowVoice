@@ -121,9 +121,107 @@ pub fn hotkey_action(mode: &str, state: ShortcutState, recording: bool) -> Actio
     }
 }
 
-/// The dictionary and mode turned into a processor.
-pub fn processor(settings: &Settings) -> flowvoice_refine::Processor {
-    flowvoice_refine::Processor::new(Mode::parse(&settings.mode))
+/// What kind of window the text is going into. X11 and Wayland hand us a title, not a class, so the decision is made
+/// from words in the title.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Target {
+    /// A shell: the words are a command, so anything clever is a bug.
+    Terminal,
+    /// An editor or IDE: same, code and comments are read literally.
+    Editor,
+    /// Everything else: prose, so fillers and spoken punctuation are welcome.
+    Other,
+}
+
+/// Titles that mean "a shell". Matched as whole words, so `fish` does not fire on `Fisher`.
+const TERMINALS: &[&str] = &[
+    "terminal",
+    "konsole",
+    "kitty",
+    "alacritty",
+    "wezterm",
+    "xterm",
+    "tmux",
+    "screen",
+    "tilix",
+    "terminator",
+    "console",
+    "powershell",
+    "cmd",
+    "zsh",
+    "bash",
+    "fish",
+    "pwsh",
+    "nu",
+];
+
+/// Titles that mean "an editor or IDE".
+const EDITORS: &[&str] = &[
+    "vim",
+    "nvim",
+    "neovim",
+    "emacs",
+    "nano",
+    "helix",
+    "micro",
+    "code",
+    "codium",
+    "zed",
+    "sublime",
+    "textmate",
+    "intellij",
+    "idea",
+    "pycharm",
+    "webstorm",
+    "goland",
+    "rubymine",
+    "clion",
+    "rider",
+    "datagrip",
+    "android",
+    "studio",
+    "xcode",
+    "gedit",
+    "kate",
+    "notepad",
+    "innosetup",
+];
+
+/// Which class a window title belongs to. Splits on anything that is not a word character, so `~/src — fish`,
+/// `[No Name] - VIM` and `FlowVoice — Visual Studio Code` all resolve.
+pub fn target_of(app: Option<&str>) -> Target {
+    let Some(title) = app else { return Target::Other };
+    let words: Vec<String> = title
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_string)
+        .collect();
+    if words.iter().any(|word| TERMINALS.contains(&word.as_str())) {
+        return Target::Terminal;
+    }
+    if words.iter().any(|word| EDITORS.contains(&word.as_str())) {
+        return Target::Editor;
+    }
+    Target::Other
+}
+
+/// Which processor this dictation gets. With `route_by_app` on (the default) shells and editors take the exact
+/// words while everything else is refined — both modes are active in the same session, decided by where the cursor
+/// is. With it off, the single `mode` setting wins, as before.
+pub fn mode_for(settings: &Settings, app: Option<&str>) -> Mode {
+    if !settings.route_by_app {
+        return Mode::parse(&settings.mode);
+    }
+    match target_of(app) {
+        Target::Terminal | Target::Editor => Mode::Exact,
+        Target::Other => Mode::Refine,
+    }
+}
+
+/// The dictionary and the mode for this window turned into a processor.
+pub fn processor(settings: &Settings, app: Option<&str>) -> flowvoice_refine::Processor {
+    flowvoice_refine::Processor::new(mode_for(settings, app))
         .with_replacements(settings.replacements.clone())
 }
 
@@ -143,7 +241,7 @@ pub fn entry(
         text,
         raw,
         lang: lang.map_or_else(|| "auto".to_string(), |lang| lang.code().to_string()),
-        mode: Mode::parse(&settings.mode).as_str().to_string(),
+        mode: mode_for(settings, app.as_deref()).as_str().to_string(),
         seconds,
         at,
         app,
@@ -229,16 +327,70 @@ mod tests {
 
     #[test]
     fn the_processor_follows_the_settings() {
-        let mut settings = Settings { mode: "exact".into(), ..Settings::default() };
+        let mut settings = Settings { mode: "exact".into(), route_by_app: false, ..Settings::default() };
         settings.replacements = vec![("flowvoice".into(), "FlowVoice".into())];
-        assert_eq!(processor(&settings).process("use flowvoice"), "use FlowVoice");
+        assert_eq!(processor(&settings, None).process("use flowvoice"), "use FlowVoice");
         settings.mode = "refine".into();
-        assert_eq!(processor(&settings).process("um use flowvoice"), "Use FlowVoice");
+        assert_eq!(processor(&settings, None).process("um use flowvoice"), "Use FlowVoice");
+    }
+
+    #[test]
+    fn window_titles_sort_into_shells_editors_and_prose() {
+        // Shells, as the titles actually look: prompt directories, tmux, PowerShell.
+        assert_eq!(target_of(Some("~/Desktop/Projects — fish")), Target::Terminal);
+        assert_eq!(target_of(Some("user@host: ~/src")), Target::Other, "no shell word in this one");
+        assert_eq!(target_of(Some("GNOME Terminal")), Target::Terminal);
+        assert_eq!(target_of(Some("tmux: 2 windows")), Target::Terminal);
+        assert_eq!(target_of(Some("Windows PowerShell")), Target::Terminal);
+        assert_eq!(target_of(Some("kitty")), Target::Terminal);
+        // Editors and IDEs.
+        assert_eq!(target_of(Some("[No Name] - VIM")), Target::Editor);
+        assert_eq!(target_of(Some("main.rs — flowvoice — Zed")), Target::Editor);
+        assert_eq!(target_of(Some("FlowVoice — Visual Studio Code")), Target::Editor);
+        assert_eq!(target_of(Some("flowvoice-refine — PyCharm")), Target::Editor);
+        // Anything else is prose.
+        assert_eq!(target_of(Some("Message to Rahim - Slack")), Target::Other);
+        assert_eq!(target_of(Some("Inbox (3) - Gmail")), Target::Other);
+        assert_eq!(target_of(None), Target::Other);
+        // Words are matched whole: a name that merely contains one does not flip the mode.
+        assert_eq!(target_of(Some("Fisher Price — website")), Target::Other);
+        assert_eq!(target_of(Some("Microbrewery tour")), Target::Other);
+        // A shell beats an editor when a title mentions both, because the command is the thing being typed.
+        assert_eq!(target_of(Some("code . — fish")), Target::Terminal);
+    }
+
+    #[test]
+    fn both_processors_run_in_the_same_session() {
+        let settings = Settings::default();
+        assert!(settings.route_by_app);
+
+        // Bengali in a chat box: refined, so the danda and spacing land.
+        assert_eq!(mode_for(&settings, Some("Message to Rahim - Slack")), Mode::Refine);
+        // The same words in a shell: untouched, so a command is not "helpfully" rewritten.
+        assert_eq!(mode_for(&settings, Some("~/src — fish")), Mode::Exact);
+        assert_eq!(mode_for(&settings, Some("main.rs — zed")), Mode::Exact);
+        // Nothing focused: prose wins, because that is the common case.
+        assert_eq!(mode_for(&settings, None), Mode::Refine);
+
+        // Turning it off hands everything back to the single setting.
+        let pinned = Settings { route_by_app: false, mode: "exact".into(), ..Settings::default() };
+        assert_eq!(mode_for(&pinned, Some("Message to Rahim - Slack")), Mode::Exact);
+        let pinned = Settings { route_by_app: false, mode: "refine".into(), ..Settings::default() };
+        assert_eq!(mode_for(&pinned, Some("~/src — fish")), Mode::Refine);
+    }
+
+    #[test]
+    fn the_processor_picks_its_mode_from_the_window() {
+        let settings = Settings::default();
+        let shell = processor(&settings, Some("~/src — fish"));
+        assert_eq!(shell.process("um rm -rf build"), "um rm -rf build");
+        let prose = processor(&settings, Some("Message to Rahim - Slack"));
+        assert_eq!(prose.process("um send it comma please"), "Send it, please");
     }
 
     #[test]
     fn history_entries_record_everything_the_tab_shows() {
-        let settings = Settings { mode: "Refine".into(), ..Settings::default() };
+        let settings = Settings { mode: "refine".into(), route_by_app: false, ..Settings::default() };
         let recorded = entry(
             &settings,
             Some(Lang::Bn),

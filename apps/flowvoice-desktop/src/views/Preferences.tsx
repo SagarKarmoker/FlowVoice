@@ -122,6 +122,12 @@ export function PreferencesView({ context }: { context: Context }) {
         <h3>Recognition</h3>
         <div style={{ marginTop: 12 }}>
           <SwitchRow
+            title="Choose the processor from the window"
+            hint="Shells and editors (terminal, fish, zsh, VS Code, Zed, Vim, JetBrains) get the exact words; every other app is refined. Both run in the same session."
+            checked={settings.routeByApp}
+            onChange={(value) => void save({ routeByApp: value })}
+          />
+          <SwitchRow
             title="Use the focused window as context"
             hint="Reads the window title before you speak; names in it bias the recognizer."
             checked={settings.contextBias}

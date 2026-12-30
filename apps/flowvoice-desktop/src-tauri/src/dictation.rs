@@ -181,7 +181,14 @@ fn finish(
     raw: String,
     seconds: f32,
 ) {
-    let text = logic::processor(settings).process(&raw);
+    // One look at the focused window decides the processor and labels the history row: shells and editors get the
+    // exact words, everything else is refined.
+    let focused = if settings.context_bias || settings.route_by_app {
+        flowvoice_platform::focused_app()
+    } else {
+        None
+    };
+    let text = logic::processor(settings, focused.as_deref()).process(&raw);
 
     let (method, message) = if text.trim().is_empty() {
         ("none".to_string(), Some("nothing heard".to_string()))
@@ -194,8 +201,7 @@ fn finish(
 
     let lang_code = lang.map_or_else(|| "auto".to_string(), |l| l.code().to_string());
     if !text.trim().is_empty() {
-        let app = if settings.context_bias { flowvoice_platform::focused_app() } else { None };
-        let entry = logic::entry(settings, lang, raw, text.clone(), seconds, now_secs(), app, &method);
+        let entry = logic::entry(settings, lang, raw, text.clone(), seconds, now_secs(), focused.clone(), &method);
         let mut history = history.lock().unwrap();
         history.set_limit(settings.history_limit);
         history.push(entry);

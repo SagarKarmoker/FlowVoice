@@ -9,8 +9,11 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// `"auto"` (tinylid decides), `"en"` or `"bn"`.
     pub lang: String,
-    /// `"exact"` or `"refine"`.
+    /// `"exact"` or `"refine"` — the processor for windows that are neither a shell nor an editor.
     pub mode: String,
+    /// Route by window: shells and editors get the exact words, everything else is refined. Both modes run in the
+    /// same session. Off means `mode` decides everything, as it did before this existed.
+    pub route_by_app: bool,
     /// Type characters instead of using clipboard + paste.
     pub typing: bool,
     /// Put the previous clipboard contents back after pasting.
@@ -38,6 +41,7 @@ impl Default for Settings {
         Settings {
             lang: "auto".into(),
             mode: "refine".into(),
+            route_by_app: true,
             typing: false,
             restore_clipboard: true,
             auto_insert: true,
@@ -86,6 +90,7 @@ mod tests {
         let settings = Settings::default();
         assert_eq!(settings.lang, "auto");
         assert_eq!(settings.mode, "refine");
+        assert!(settings.route_by_app, "both processors run by default: exact for shells, refine elsewhere");
         assert_eq!(settings.hotkey, "Alt+Space");
         assert_eq!(settings.hotkey_mode, "push");
         assert!(settings.auto_insert && settings.restore_clipboard && settings.context_bias);
@@ -111,6 +116,7 @@ mod tests {
         let mut settings = Settings::default();
         settings.lang = "bn".into();
         settings.mode = "exact".into();
+        settings.route_by_app = false;
         settings.typing = true;
         settings.restore_clipboard = false;
         settings.auto_insert = false;
@@ -130,6 +136,7 @@ mod tests {
         assert_eq!(loaded.phrases.len(), 2);
         assert_eq!(loaded.replacements, vec![("flowvoice".to_string(), "FlowVoice".to_string())]);
         assert!(!loaded.restore_clipboard && !loaded.auto_insert && !loaded.context_bias);
+        assert!(!loaded.route_by_app);
         assert!(!loaded.hide_widget_when_idle);
         assert_eq!(loaded.score, 3.0);
         assert_eq!(loaded.history_limit, 50);
