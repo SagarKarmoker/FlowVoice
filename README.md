@@ -1,8 +1,12 @@
 # FlowVoice
 
-On-device voice dictation for **English and Bengali** — the local, open-source counterpart to
-[Wispr Flow](https://wisprflow.ai/): press the shortcut, speak, and the words appear in whatever app you were typing
-in. No account, no audio upload, no per-word billing.
+On-device voice dictation for **English and Bengali** — the local, open-source take on the idea
+[Wispr Flow](https://wisprflow.ai/) made familiar: press the shortcut, speak, and the words appear in whatever app you
+were typing in. No account, no audio upload, no per-word billing.
+
+FlowVoice is an independent project, **inspired by that interaction and not a clone of it**: no Wispr Flow code,
+assets, branding or account is used or shared, and there is no affiliation. The interface follows
+[DESIGN.md](DESIGN.md); everything — app, CLI, benchmarks, this landing page — lives in this repository.
 
 Recognition is [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR): INT4 Zipformer packs (~32–35 MiB each)
 with punctuation, capitalization, word timings, Silero VAD and an end-of-turn head built in.
