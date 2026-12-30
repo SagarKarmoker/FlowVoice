@@ -836,26 +836,6 @@ p {
   animation: pulse-ring 1600ms ease-out infinite;
 }
 
-/* A lavender underline that grows under the active navigation entry. */
-.nav-item {
-  position: relative;
-  overflow: hidden;
-}
-
-.nav-item::after {
-  content: "";
-  position: absolute;
-  inset: auto 14px 8px 14px;
-  height: 0;
-  border-radius: var(--radius-pill);
-  background: var(--ember-glow);
-  transition: height 160ms ease;
-}
-
-.nav-item[aria-current="true"]::after {
-  height: 2px;
-}
-
 /* Download progress: an indeterminate lavender bar inside the ink card. */
 .progress {
   position: relative;
