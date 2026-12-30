@@ -1,0 +1,6 @@
+[package]
+name = "flowvoice-refine"
+description = "FlowVoice text processor: Exact, Refine and Dictionary modes over raw ASR output."
+version.workspace = true
+edition.workspace = true
+license.workspace = true

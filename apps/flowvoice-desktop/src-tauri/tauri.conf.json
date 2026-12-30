@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FlowVoice",
+  "version": "0.1.0",
+  "identifier": "com.flowvoice.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1421",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "FlowVoice",
+        "width": 1140,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 620,
+        "center": true,
+        "resizable": true,
+        "visible": true
+      },
+      {
+        "label": "widget",
+        "url": "widget.html",
+        "title": "FlowVoice — dictation",
+        "width": 420,
+        "height": 148,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "category": "Productivity",
+    "shortDescription": "On-device dictation for English and Bengali",
+    "longDescription": "FlowVoice turns speech into text in any app, on-device, in English or Bengali.",
+    "linux": {
+      "deb": {
+        "depends": ["xdotool"]
+      }
+    }
+  }
+}

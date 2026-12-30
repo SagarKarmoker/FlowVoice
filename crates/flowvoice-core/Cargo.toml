@@ -1,0 +1,18 @@
+[package]
+name = "flowvoice-core"
+description = "FlowVoice core: model store, audio I/O, dual-language (English + Bengali) dictation engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Linux only: capture through CPAL/ALSA instead of `pw-record` (needs libasound2-dev).
+cpal = ["dep:cpal"]
+
+[dependencies]
+tinyasr = { path = "../../vendor/tinyasr" }
+cpal = { version = "0.16", optional = true }
+
+# macOS and Windows always capture through CPAL; the system frameworks are found by the build.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+cpal = "0.16"

@@ -1,0 +1,18 @@
+[package]
+name = "flowvoice-cli"
+description = "FlowVoice command line: model fetcher, file transcription, live dictation from the microphone."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "flowvoice_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "flowvoice"
+path = "src/main.rs"
+
+[dependencies]
+flowvoice-core = { path = "../../crates/flowvoice-core" }
+flowvoice-refine = { path = "../../crates/flowvoice-refine" }

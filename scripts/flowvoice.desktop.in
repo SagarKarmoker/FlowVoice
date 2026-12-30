@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=FlowVoice
+GenericName=Voice dictation
+Comment=On-device dictation for English and Bengali (Alt+Space)
+Exec=@BIN@
+Icon=@ICON@
+Terminal=false
+Categories=Utility;Office;Accessibility;
+Keywords=dictation;speech;voice;transcription;bangla;bengali;
+StartupWMClass=flowvoice-desktop
+SingleMainWindow=true

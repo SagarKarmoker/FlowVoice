@@ -1,0 +1,15 @@
+[package]
+name = "flowvoice-benchmark"
+description = "Benchmark: realtime factor, throughput and accuracy of the FlowVoice engine per audio file."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "flowvoice-bench"
+path = "src/main.rs"
+
+[dependencies]
+flowvoice-core = { path = "../../crates/flowvoice-core" }
+flowvoice-refine = { path = "../../crates/flowvoice-refine" }
+tinyasr = { path = "../../vendor/tinyasr" }

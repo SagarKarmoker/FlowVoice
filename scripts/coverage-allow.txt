@@ -1,0 +1,7 @@
+# Lines that llvm-cov counts as uncovered although every statement around them runs.
+#
+# Format: path:line  followed by a reason. Only closing braces of a function/closures whose `?` error path cannot be
+# provoked by any test may be listed here. Anything that is an actual statement is a bug: test it, do not allow it.
+#
+# scripts/coverage.sh fails both when an unlisted line is uncovered and when a listed line becomes covered (so this
+# file cannot rot).

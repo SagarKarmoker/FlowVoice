@@ -1,0 +1,190 @@
+# Installation
+
+FlowVoice ships as a desktop app (Tauri 2) and a CLI. Both use the same Rust core; the models are shared.
+
+## Requirements
+
+| | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Rust | 1.85+ (edition 2024) | same | same |
+| Node | 20+ (UI build only) | same | same |
+| Microphone | PipeWire (`pw-record`) by default, or CPAL with `--features cpal` | CPAL (CoreAudio) | CPAL (WASAPI) |
+| Insertion | `xdotool` (X11) or `ydotool`/`wtype` (Wayland) | Accessibility permission | PowerShell (built in) |
+| Tauri build deps | `webkit2gtk-4.1`, `libsoup-3.0`, `librsvg2`, `libayatana-appindicator3` | Xcode command line tools | MSVC build tools, WebView2 |
+
+Install the Linux pieces (Debian/Ubuntu):
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev \
+                 xdotool pipewire gzip curl
+# optional: capture through ALSA/CPAL instead of pw-record
+sudo apt install libasound2-dev
+```
+
+On Wayland install `ydotool` (and enable its daemon) or `wtype`. Global shortcuts under Wayland depend on the
+compositor; the X11-style grab used here works on GNOME X11, most i3/sway setups and the XWayland path.
+
+## Install files
+
+Nothing is published as a release yet, so the artifacts are built locally:
+
+```bash
+./scripts/package.sh              # bundles for this OS
+./scripts/package.sh --portable   # plus a tar.gz with both binaries
+```
+
+### Linux (built and verified here)
+
+| Artifact | Path | Size | Installs |
+| --- | --- | --- | --- |
+| `.deb` | `target/release/bundle/deb/FlowVoice_0.1.0_amd64.deb` | 3.6 MiB | `/usr/bin/flowvoice-desktop`, `/usr/lib/FlowVoice/`, icon, menu entry |
+| `.AppImage` | `target/release/bundle/appimage/FlowVoice_0.1.0_amd64.AppImage` | 80.4 MiB | nothing — a single self-contained file |
+| `.tar.gz` | `portable/flowvoice-0.1.0-linux-x86_64.tar.gz` | 4.5 MiB | nothing — `flowvoice-desktop`, `flowvoice`, icon, `.desktop`, README |
+
+The `.deb` declares `Depends: xdotool, libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1`:
+
+```bash
+sudo apt install ./FlowVoice_0.1.0_amd64.deb     # or: sudo dpkg -i …, then sudo apt -f install
+flowvoice-desktop                                 # runs it; "FlowVoice" is in the menu
+sudo apt remove flow-voice                        # uninstall, keeping settings/models
+```
+
+AppImage:
+
+```bash
+chmod +x FlowVoice_0.1.0_amd64.AppImage && ./FlowVoice_0.1.0_amd64.AppImage
+# no FUSE available:
+./FlowVoice_0.1.0_amd64.AppImage --appimage-extract-and-run
+```
+
+Portable tarball:
+
+```bash
+tar -xzf portable/flowvoice-0.1.0-linux-x86_64.tar.gz
+cd flowvoice-0.1.0-linux-x86_64
+./flowvoice-desktop          # the app
+./flowvoice --help           # the CLI
+cp flowvoice.desktop ~/.local/share/applications/ && cp flowvoice.png ~/.local/share/icons/hicolor/512x512/apps/
+```
+
+The in-repo launcher (`./scripts/install-linux.sh`) is the no-packaging option: it builds a release binary and writes
+`~/.local/share/applications/flowvoice.desktop` plus a clickable `~/Desktop/flowvoice.desktop`. Model files are never
+inside any package; the app downloads them on first launch (see [models.md](models.md)).
+
+### macOS (built on macOS)
+
+```bash
+./scripts/package.sh
+open target/release/bundle/dmg/FlowVoice_0.1.0_*.dmg      # drag to /Applications
+rm -rf /Applications/FlowVoice.app                        # uninstall
+```
+
+Artifacts: `target/release/bundle/macos/FlowVoice.app` and `target/release/bundle/dmg/FlowVoice_0.1.0_<arch>.dmg`.
+Add FlowVoice under **System Settings → Privacy & Security → Accessibility**, or synthetic paste is silently dropped.
+
+### Windows (built on Windows)
+
+```powershell
+bash scripts/package.sh     # or run the two steps by hand: npm run build; cargo tauri build
+```
+
+Artifacts: `target\release\bundle\msi\FlowVoice_0.1.0_x64_en-US.msi` (WiX) and
+`target\release\bundle\nsis\FlowVoice_0.1.0_x64-setup.exe`. Both install to `%LOCALAPPDATA%\FlowVoice` with a
+Start-menu entry; uninstall from *Settings → Apps*. Unsigned builds trigger SmartScreen.
+
+### By hand, on any OS
+
+```bash
+npm --prefix apps/flowvoice-desktop install
+npm --prefix apps/flowvoice-desktop run tauri build          # bundles for the current OS
+cargo build --release -p flowvoice-desktop -p flowvoice-cli  # just the binaries
+```
+
+## Build and run
+
+```bash
+git clone git@github.com-personal:SagarKarmoker/FlowVoice.git
+cd FlowVoice
+
+# 1. models, shared by everything (~76 MiB, ~270 MiB on disk)
+cargo run --release -p flowvoice-cli -- models
+
+# 2. desktop app (development: hot reload)
+cd apps/flowvoice-desktop
+npm install
+npm run tauri dev
+
+# 3. or a packaged build
+npm run tauri build      # bundles land in apps/flowvoice-desktop/src-tauri/target/release/bundle
+```
+
+The dev server runs on **port 1421** (the default 1420 is often taken by other Vite projects; change both
+`vite.config.ts` and `devUrl` in `tauri.conf.json` if you need another).
+
+Release binaries:
+
+```bash
+cargo build --release
+./target/release/flowvoice-desktop      # the app
+./target/release/flowvoice              # the CLI
+```
+
+## Launcher (the "button" to start it)
+
+```bash
+./scripts/install-linux.sh                # build + menu entry + desktop icon
+./scripts/install-linux.sh --no-build     # install what is already built
+./scripts/install-linux.sh --uninstall
+```
+
+This writes `~/.local/share/applications/flowvoice.desktop`, copies the icon into the user icon theme, and drops a
+clickable `flowvoice.desktop` on the Desktop directory (marked trusted for GNOME, so a double click runs it). The
+app also lives in the tray, and the widget has a **Talk** button, so there are four ways in: menu/shortcut, tray,
+widget button, global hotkey.
+
+macOS and Windows get the same thing from the bundle: `FlowVoice.app` in `/Applications`, an `.msi` in the Start
+menu.
+
+## First run
+
+1. Models download automatically (English `en-ru-uk.tzf` + Bengali `bn.tzf` + VAD/LID/paragraph), progress appears in
+   the widget and the Dictation tab. Nothing else needs the network afterwards.
+2. `Alt+Space` (or your configured shortcut) starts a dictation. Hold, speak, release.
+3. If text does not appear, run the CLI once to confirm the core works, then read
+   [platform-integration.md](platform-integration.md#troubleshooting).
+
+## Per-user data
+
+| Path | Contents | Override |
+| --- | --- | --- |
+| `$XDG_DATA_HOME/flowvoice/models` | models | `FLOWVOICE_DIR`, or `--dir` for the CLI |
+| `$XDG_CONFIG_HOME/com.flowvoice.desktop/settings.json` | preferences | — |
+| `$XDG_CONFIG_HOME/com.flowvoice.desktop/history.json` | dictation history | — |
+
+On macOS the config directory is `~/Library/Application Support/com.flowvoice.desktop`; on Windows
+`%APPDATA%\com.flowvoice.desktop`.
+
+## Updating TinyASR
+
+`vendor/tinyasr` is a copy of the upstream crate (Apache-2.0). The upstream repository also carries ~200+ MiB of
+model files, so a normal `git clone` is wasteful; use a partial clone:
+
+```bash
+git clone --filter=blob:none --depth 1 --no-checkout https://github.com/dkaraush/tinyasr.git /tmp/tinyasr
+cd /tmp/tinyasr && git sparse-checkout init --cone && git sparse-checkout set src include
+git checkout main
+cp -r src include Cargo.toml LICENSE README.md <repo>/vendor/tinyasr/
+```
+
+Then `cargo test --workspace` and `./scripts/coverage.sh`. Model files are versioned with the library: a new
+`tinyasr` may refuse old `.tzf` files, in which case re-run `flowvoice models` after deleting `models/*.tzf`.
+
+## Optional: capture through CPAL on Linux
+
+```bash
+sudo apt install libasound2-dev
+cargo build --release --features flowvoice-core/cpal -p flowvoice-desktop
+```
+
+CPAL uses ALSA directly, which is what you want on non-PipeWire systems or when `pw-record` is unavailable.
+macOS/Windows need no flag: `audio/mic_cpal.rs` is compiled there unconditionally.
