@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowVoice — on-device dictation for English and Bengali</title>
+<meta name="description" content="Hold a shortcut, speak, and the words land in the app you were typing in — English or Bengali, entirely on your own CPU. No account, no upload, no per-word billing.">
+<meta property="og:title" content="FlowVoice — speak into any app, nothing leaves your machine">
+<meta property="og:description" content="On-device dictation for English and Bengali. 36–76× faster than realtime, 0.12 s from your last word to inserted text, 82 MiB of models downloaded once.">
+<meta property="og:image" content="docs/screenshots/dictation.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffeb">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=Figtree:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Tailwind, configured inline so this stays one file. Swap the CDN for a build step before production. -->
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          cream: '#ffffeb',
+          ink: '#1a1a1a',
+          charcoal: '#222222',
+          stone: '#e4e4d0',
+          fog: '#8a8a80',
+          lavender: '#f0d7ff',
+          forest: '#034f46',
+          ember: '#ffa946',
+        },
+        fontFamily: {
+          display: ['"EB Garamond"', 'Georgia', 'serif'],
+          sans: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          bengali: ['"Noto Sans Bengali"', 'Figtree', 'sans-serif'],
+          mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        },
+        borderRadius: {
+          btn: '12px',
+          card: '32px',
+          chamber: '64px',
+        },
+        keyframes: {
+          wave: {
+            '0%, 100%': { transform: 'scaleY(0.3)' },
+            '50%': { transform: 'scaleY(1)' },
+          },
+          breathe: {
+            '0%, 100%': { opacity: '1' },
+            '50%': { opacity: '0.35' },
+          },
+        },
+        animation: {
+          wave: 'wave 1100ms ease-in-out infinite',
+          breathe: 'breathe 2200ms ease-in-out infinite',
+        },
+      },
+    },
+  };
+</script>
+</head>
+
+<body class="bg-cream font-sans text-ink antialiased">
+
+<!-- ─────────────────────────────  navigation  ───────────────────────────── -->
+<header class="sticky top-4 z-50 mx-auto w-full max-w-[1200px] px-4">
+  <nav class="flex items-center gap-4 rounded-full border-2 border-ink bg-cream px-3 py-2 md:gap-8 md:px-4">
+    <a href="#top" class="flex shrink-0 items-center gap-2 rounded-full px-2 py-1 font-semibold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+      <svg viewBox="0 0 20 20" aria-hidden="true" class="h-5 w-5">
+        <rect x="1"  y="8"  width="2" height="4"  rx="1" fill="#1a1a1a"></rect>
+        <rect x="5"  y="5"  width="2" height="10" rx="1" fill="#1a1a1a"></rect>
+        <rect x="9"  y="2"  width="2" height="16" rx="1" fill="#1a1a1a"></rect>
+        <rect x="13" y="6"  width="2" height="8"  rx="1" fill="#1a1a1a"></rect>
+        <rect x="17" y="8"  width="2" height="4"  rx="1" fill="#1a1a1a"></rect>
+      </svg>
+      FlowVoice
+    </a>
+    <div class="ml-auto hidden items-center gap-6 sm:flex">
+      <a href="#how" class="text-[15px] font-medium text-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">How it works</a>
+      <a href="#languages" class="text-[15px] font-medium text-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Languages</a>
+      <a href="#measured" class="text-[15px] font-medium text-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Measured</a>
+      <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/tree/main/docs" class="text-[15px] font-medium text-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Docs</a>
+      <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice" class="text-[15px] font-medium text-charcoal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">GitHub</a>
+    </div>
+    <a href="#install"
+       class="ml-auto rounded-btn border-2 border-ink bg-lavender px-5 py-2.5 text-[15px] font-medium text-ink transition-colors hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:ml-0">
+      Install
+    </a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ─────────────────────────────  hero  ───────────────────────────── -->
+  <section class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+
+      <div class="lg:col-span-7">
+        <h1 class="font-display text-[clamp(44px,7vw,104px)] font-normal leading-[0.9] tracking-[-0.03em]">
+          Speak into
+          <span class="relative inline-block pb-[0.12em]">
+            any&nbsp;app.
+            <svg viewBox="0 0 300 20" aria-hidden="true" preserveAspectRatio="none"
+                 class="absolute -bottom-[0.01em] left-0 h-[0.085em] w-full">
+              <path d="M3 14C48 6 96 4 148 8c50 4 96 6 148 1" fill="none" stroke="#f0d7ff" stroke-width="5" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span class="block text-fog">Nothing leaves this machine.</span>
+        </h1>
+
+        <p class="mt-8 max-w-[56ch] text-[19px] leading-[1.45] text-charcoal">
+          FlowVoice is dictation for English and Bengali that runs on your own CPU. Hold
+          <kbd class="rounded-lg border-2 border-ink bg-cream px-1.5 py-0.5 font-sans text-[15px] font-medium">Alt</kbd>
+          <kbd class="rounded-lg border-2 border-ink bg-cream px-1.5 py-0.5 font-sans text-[15px] font-medium">Space</kbd>,
+          talk, let go: the words arrive in the window you were already typing in. No account, no upload, no per-word
+          billing.
+        </p>
+
+        <div class="mt-9 flex flex-wrap items-center gap-3">
+          <a href="#install"
+             class="rounded-btn border-2 border-ink bg-lavender px-6 py-4 text-base font-medium text-ink transition-colors hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+            Install for Linux
+          </a>
+          <a href="#how"
+             class="rounded-btn border-2 border-ink bg-cream px-6 py-4 text-base font-medium text-ink transition-colors hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+            See a dictation, step by step
+          </a>
+        </div>
+
+        <p class="mt-5 text-sm text-charcoal">
+          Free and open source, Apache-2.0. <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/releases" class="underline decoration-fog underline-offset-2 hover:decoration-ink">Releases</a>
+          ship a .deb, an AppImage and a portable tarball; the CLI is one cargo command away.
+        </p>
+      </div>
+
+      <!-- the widget, drawn flat -->
+      <div class="lg:col-span-5 lg:pt-6">
+        <div class="rounded-card border-2 border-ink bg-cream p-7 md:p-8">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-[5px] rounded-full border-2 border-ink bg-cream px-3 py-2" aria-hidden="true">
+              <span class="h-2 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none"></span>
+              <span class="h-4 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none [animation-delay:90ms]"></span>
+              <span class="h-6 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none [animation-delay:180ms]"></span>
+              <span class="h-3 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none [animation-delay:270ms]"></span>
+              <span class="h-5 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none [animation-delay:360ms]"></span>
+              <span class="h-2 w-[3px] origin-bottom animate-wave rounded-full bg-ink motion-reduce:animate-none [animation-delay:450ms]"></span>
+            </div>
+            <span class="flex items-center gap-2 text-sm font-medium">
+              <span class="h-2 w-2 animate-breathe rounded-full bg-ember motion-reduce:animate-none" aria-hidden="true"></span>
+              Listening
+            </span>
+            <span class="ml-auto rounded-lg border-2 border-ink px-2 py-1 font-sans text-xs font-medium">Alt + Space</span>
+          </div>
+
+          <p class="mt-6 font-bengali text-[19px] leading-[1.6]">
+            আমি আমার কম্পিউটারে বাংলায় কথা বলতে চাই।
+          </p>
+          <p class="mt-4 text-sm text-charcoal">Bengali, guessed from the first second of speech.</p>
+
+          <hr class="my-6 border-0 border-t-2 border-stone">
+
+          <p class="text-[17px] leading-[1.45] text-charcoal/70">
+            …and it lands in whatever had the cursor: an editor, a terminal, a chat box.
+          </p>
+        </div>
+        <p class="mt-4 px-1 text-sm text-charcoal">The widget while dictating. Text in grey is still being rewritten.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  the running app  ───────────────────────────── -->
+  <section class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-20">
+    <div class="rounded-chamber border-2 border-ink bg-ink p-4 md:p-10">
+      <img src="docs/screenshots/dictation.png" width="1140" height="800" loading="lazy"
+           alt="The FlowVoice window: a dark left rail listing Dictation, Models, Dictionary, History, Preferences and About, next to a cream panel with the heading Dictation, a wide dark chamber where the words appear, and Exact and Refine cards below it."
+           class="w-full rounded-card border-2 border-ink">
+      <p class="mt-4 px-1 text-sm text-stone">
+        The Dictation view on the machine this page was built on: both language packs ready, nothing waiting on a network.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  four numbers  ───────────────────────────── -->
+  <section class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="overflow-hidden rounded-card border-2 border-ink bg-ink">
+      <div class="grid gap-[2px] bg-ink sm:grid-cols-2 lg:grid-cols-4">
+        <div class="bg-cream p-7 lg:p-8">
+          <p class="font-display text-[46px] leading-none tracking-[-0.02em]">36–76×</p>
+          <p class="mt-3 text-sm leading-snug text-charcoal">faster than realtime, transcribing a file on eight threads.</p>
+        </div>
+        <div class="bg-cream p-7 lg:p-8">
+          <p class="font-display text-[46px] leading-none tracking-[-0.02em]">0.12 s</p>
+          <p class="mt-3 text-sm leading-snug text-charcoal">
+            from your last word to text in the app, in English.
+            <span class="whitespace-nowrap">Bengali takes 0.28–0.54 s.</span>
+          </p>
+        </div>
+        <div class="bg-cream p-7 lg:p-8">
+          <p class="font-display text-[46px] leading-none tracking-[-0.02em]">5.9 %</p>
+          <p class="mt-3 text-sm leading-snug text-charcoal">word error rate on the easiest of three studio English clips. The worst: 10.0 %.</p>
+        </div>
+        <div class="bg-cream p-7 lg:p-8">
+          <p class="font-display text-[46px] leading-none tracking-[-0.02em]">82 MiB</p>
+          <p class="mt-3 text-sm leading-snug text-charcoal">of model files, downloaded once. After that the app never opens a socket.</p>
+        </div>
+      </div>
+    </div>
+    <p class="mt-4 text-sm text-charcoal">
+      AMD Ryzen 5 5600G, 8 threads, INT4 models, <code class="font-mono text-[13px]">--release</code>. Every clip,
+      table and caveat: <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/benchmark.md" class="underline decoration-fog underline-offset-2 hover:decoration-ink">docs/benchmark.md</a>.
+    </p>
+  </section>
+
+  <!-- ─────────────────────────────  how it works  ───────────────────────────── -->
+  <section id="how" class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="rounded-chamber border-2 border-ink bg-ink px-7 py-12 md:px-14 md:py-16">
+      <div class="grid gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+          <h2 class="font-display text-[clamp(36px,4.6vw,64px)] leading-[0.95] tracking-[-0.02em] text-cream">
+            Three seconds to learn, a tenth of a second to wait.
+          </h2>
+          <p class="mt-6 max-w-[42ch] text-[18px] leading-[1.45] text-stone">
+            The whole interaction is a hold, a sentence and a release. It inserts on end-of-turn rather than on key
+            release, so the text is already there when you look back at the window.
+          </p>
+          <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/usage.md" class="mt-7 inline-flex rounded-btn border-2 border-cream bg-cream px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-lavender hover:bg-lavender focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream">
+            Read the usage guide
+          </a>
+        </div>
+
+        <ol class="lg:col-span-7 lg:border-l-2 lg:border-stone/30 lg:pl-12">
+          <li class="grid grid-cols-[auto_1fr] gap-5 border-b-2 border-stone/25 py-6 first:pt-0 last:border-0 last:pb-0">
+            <span class="font-display text-[30px] leading-none text-lavender" aria-hidden="true">01</span>
+            <div>
+              <h3 class="text-[19px] font-medium text-cream">Hold the shortcut.</h3>
+              <p class="mt-2 max-w-[46ch] text-[16px] leading-[1.5] text-stone">
+                The widget fades in over the app you were typing in — always on top, never stealing focus. Toggle mode
+                exists if you'd rather press once.
+              </p>
+            </div>
+          </li>
+          <li class="grid grid-cols-[auto_1fr] gap-5 border-b-2 border-stone/25 py-6">
+            <span class="font-display text-[30px] leading-none text-lavender" aria-hidden="true">02</span>
+            <div>
+              <h3 class="text-[19px] font-medium text-cream">Talk. Watch it arrive.</h3>
+              <p class="mt-2 max-w-[46ch] text-[16px] leading-[1.5] text-stone">
+                The first second of speech picks English or Bengali. Silero VAD finds where the sentence ends, and the
+                widget shows settled words in cream, still-movable ones in grey.
+              </p>
+            </div>
+          </li>
+          <li class="grid grid-cols-[auto_1fr] gap-5 py-6">
+            <span class="font-display text-[30px] leading-none text-lavender" aria-hidden="true">03</span>
+            <div>
+              <h3 class="text-[19px] font-medium text-cream">Let go.</h3>
+              <p class="mt-2 max-w-[46ch] text-[16px] leading-[1.5] text-stone">
+                One paste keystroke into the focused window, one undo step, and your previous clipboard comes back.
+                Apps that ignore synthetic pastes get typed into instead.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  languages  ───────────────────────────── -->
+  <section id="languages" class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="max-w-[60ch]">
+      <h2 class="font-display text-[clamp(36px,4.6vw,64px)] leading-[0.95] tracking-[-0.02em]">
+        Two languages, and neither is an afterthought.
+      </h2>
+      <p class="mt-6 text-[19px] leading-[1.45] text-charcoal">
+        English and Bengali use the same engine at the same cost, so Bengali isn't gated behind a tier. Both packs ship
+        together; a language identifier listens to your first second and opens the matching session.
+      </p>
+    </div>
+
+    <div class="mt-10 grid gap-6 lg:grid-cols-2">
+      <article class="rounded-card border-2 border-ink bg-cream p-7 md:p-8">
+        <div class="flex items-center gap-3">
+          <span class="rounded-full bg-forest px-3 py-1.5 text-[13px] font-medium text-cream">English</span>
+          <span class="font-mono text-[13px] text-charcoal">en-ru-uk.tzf · 36.5 MiB</span>
+        </div>
+        <p class="mt-6 font-display text-[26px] leading-[1.25] tracking-[-0.01em]">
+          “Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.”
+        </p>
+        <p class="mt-5 text-sm leading-snug text-charcoal">
+          Actual output, 5.86 s of LibriSpeech studio speech: 17 words, one wrong, 5.9 % WER, 0.077 s of compute.
+        </p>
+      </article>
+
+      <article class="rounded-card border-2 border-ink bg-cream p-7 md:p-8">
+        <div class="flex items-center gap-3">
+          <span class="rounded-full bg-forest px-3 py-1.5 text-[13px] font-medium text-cream">বাংলা</span>
+          <span class="font-mono text-[13px] text-charcoal">bn.tzf · 38.3 MiB</span>
+        </div>
+        <p class="mt-6 font-bengali text-[21px] leading-[1.6]">
+          আজ সকালে আমি অফিসে গিয়েছিলাম। সেখানে আমার সহকর্মীদের সঙ্গে একটি নতুন প্রকল্প নিয়ে আলোচনা করেছি।
+        </p>
+        <p class="mt-5 text-sm leading-snug text-charcoal">
+          Actual output, 11.66 s of speech: 24 words, none wrong, 0.0 % WER, 0.303 s of compute — same speed class as
+          English (38.5× realtime).
+        </p>
+      </article>
+    </div>
+
+    <p class="mt-6 max-w-[70ch] text-sm leading-snug text-charcoal">
+      The Bengali clips are synthetic speech, which flatters every engine. The English clips are real studio recordings
+      with a transcript to grade against. Neither is accented Indian English or spontaneous Bengali, so read the numbers
+      as engine performance, not as a promise about your own voice.
+    </p>
+  </section>
+
+  <!-- ─────────────────────────────  three properties  ───────────────────────────── -->
+  <section class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="grid gap-6 lg:grid-cols-3">
+
+      <article class="rounded-card border-2 border-ink bg-lavender p-7 md:p-8">
+        <h3 class="text-[20px] font-medium">It runs here</h3>
+        <p class="mt-3 text-[16px] leading-[1.5] text-charcoal">
+          TinyASR's INT4 Zipformer on the CPU you already own. No GPU, no key, no request queue; the network is touched
+          once, to fetch the models.
+        </p>
+        <p class="mt-5 font-mono text-[13px] leading-relaxed text-charcoal">
+          ~/.local/share/flowvoice/models<br>
+          ~/.config/com.flowvoice.desktop
+        </p>
+      </article>
+
+      <article class="rounded-card border-2 border-ink bg-cream p-7 md:p-8">
+        <h3 class="text-[20px] font-medium">Exact or Refine</h3>
+        <p class="mt-3 text-[16px] leading-[1.5] text-charcoal">
+          Terminals and code get the recognizer's words untouched. Prose gets the fillers dropped, spoken punctuation
+          applied — “comma”, “new paragraph”, “scratch that”, “দাঁড়ি” — and sentence case applied.
+        </p>
+        <p class="mt-5 rounded-lg border-2 border-ink bg-cream px-3 py-2 font-mono text-[13px]">
+          exact: “so um i think we should ship it”
+        </p>
+      </article>
+
+      <article class="rounded-card border-2 border-ink bg-forest p-7 text-cream md:p-8">
+        <h3 class="text-[20px] font-medium">A dictionary that bites</h3>
+        <p class="mt-3 text-[16px] leading-[1.5] text-stone">
+          Phrases bias the decoder <em>before</em> it decodes, so names and brands come out right the first time.
+          Replacements rewrite whole words afterwards.
+        </p>
+        <p class="mt-5 rounded-lg border border-cream/40 px-3 py-2 font-bengali text-[15px]">
+          ফ্লোভেস → ফ্লোভয়েস
+        </p>
+        <p class="mt-2 text-[13px] leading-snug text-stone">The example that ships with the app: FlowVoice's own name in Bengali.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  measurements  ───────────────────────────── -->
+  <section id="measured" class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="rounded-chamber border-2 border-ink bg-ink px-7 py-12 md:px-14 md:py-16">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <h2 class="font-display text-[clamp(34px,4.4vw,60px)] leading-[0.95] tracking-[-0.02em] text-cream">
+          The numbers, including the unflattering ones.
+        </h2>
+        <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/benchmark.md" class="rounded-btn border-2 border-cream px-5 py-3 text-sm font-medium text-cream transition-colors hover:border-lavender hover:bg-lavender hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream">
+          Full benchmark
+        </a>
+      </div>
+
+      <div class="mt-9 overflow-x-auto">
+        <table class="w-full min-w-[520px] border-collapse text-left text-[15px]">
+          <thead>
+            <tr class="text-stone">
+              <th scope="col" class="border-b-2 border-stone/40 py-3 pr-4 font-medium">Clip</th>
+              <th scope="col" class="border-b-2 border-stone/40 py-3 pr-4 font-medium">Audio</th>
+              <th scope="col" class="border-b-2 border-stone/40 py-3 pr-4 font-medium">Realtime</th>
+              <th scope="col" class="border-b-2 border-stone/40 py-3 pr-4 font-medium">WER</th>
+              <th scope="col" class="border-b-2 border-stone/40 py-3 font-medium">Finalize</th>
+            </tr>
+          </thead>
+          <tbody class="text-cream">
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">en-a.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">5.86 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">76.1×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">5.9 %</td>
+              <td class="border-b border-stone/20 py-3">0.143 s</td>
+            </tr>
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">en-b.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">4.82 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">34.9×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">10.0 %</td>
+              <td class="border-b border-stone/20 py-3">0.117 s</td>
+            </tr>
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">en-long.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">10.67 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">51.1×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">7.4 %</td>
+              <td class="border-b border-stone/20 py-3">0.124 s</td>
+            </tr>
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">bn-short.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">5.88 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">37.8×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">16.7 %</td>
+              <td class="border-b border-stone/20 py-3">0.280 s</td>
+            </tr>
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">bn-medium.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">11.66 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">38.5×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">0.0 %</td>
+              <td class="border-b border-stone/20 py-3">0.450 s</td>
+            </tr>
+            <tr>
+              <td class="border-b border-stone/20 py-3 pr-4 font-mono text-[13px]">bn-long.wav</td>
+              <td class="border-b border-stone/20 py-3 pr-4">26.26 s</td>
+              <td class="border-b border-stone/20 py-3 pr-4">36.7×</td>
+              <td class="border-b border-stone/20 py-3 pr-4">0.0 %</td>
+              <td class="border-b border-stone/20 py-3">0.544 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="mt-6 max-w-[78ch] text-[15px] leading-[1.5] text-stone">
+        bn-short loses two words out of twelve: the brand name and one verb ending. That is the case the dictionary
+        exists for. Realtime means audio seconds divided by wall seconds — 36× is a minute of speech in 1.6 s.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  install  ───────────────────────────── -->
+  <section id="install" class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="max-w-[62ch]">
+      <h2 class="font-display text-[clamp(36px,4.6vw,64px)] leading-[0.95] tracking-[-0.02em]">Install</h2>
+      <p class="mt-6 text-[19px] leading-[1.45] text-charcoal">
+        Linux x86-64 today, three ways in, plus a CLI that shares the same core. You will also want
+        <code class="font-mono text-[16px]">xdotool</code> on X11 (or <code class="font-mono text-[16px]">ydotool</code>/<code class="font-mono text-[16px]">wtype</code>
+        on Wayland) so text can be inserted — Preferences tells you what the machine can do.
+      </p>
+    </div>
+
+    <div class="mt-9 grid gap-6 lg:grid-cols-3">
+      <article class="rounded-card border-2 border-ink bg-cream p-7">
+        <h3 class="text-[18px] font-medium">Debian, Ubuntu, Mint</h3>
+        <p class="mt-2 text-sm text-charcoal">Pulls in the WebKit, GTK and tray dependencies for you.</p>
+        <div class="mt-5 rounded-lg border-2 border-ink bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
+          <span class="text-stone">$</span> sudo apt install ./FlowVoice*.deb<br>
+          <span class="text-stone">$</span> flowvoice-desktop
+        </div>
+      </article>
+
+      <article class="rounded-card border-2 border-ink bg-cream p-7">
+        <h3 class="text-[18px] font-medium">AppImage</h3>
+        <p class="mt-2 text-sm text-charcoal">No install, no root. FUSE not required.</p>
+        <div class="mt-5 rounded-lg border-2 border-ink bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
+          <span class="text-stone">$</span> chmod +x FlowVoice*.AppImage<br>
+          <span class="text-stone">$</span> ./FlowVoice*.AppImage
+        </div>
+      </article>
+
+      <article class="rounded-card border-2 border-ink bg-cream p-7">
+        <h3 class="text-[18px] font-medium">Portable tarball</h3>
+        <p class="mt-2 text-sm text-charcoal">App and CLI in one folder, with the launcher and icon.</p>
+        <div class="mt-5 rounded-lg border-2 border-ink bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
+          <span class="text-stone">$</span> tar -xzf flowvoice-*.tar.gz<br>
+          <span class="text-stone">$</span> cd flowvoice-0.1.0*/ &amp;&amp; ./flowvoice-desktop
+        </div>
+      </article>
+    </div>
+
+    <div class="mt-6 grid gap-6 rounded-card border-2 border-ink bg-cream p-7 md:p-8 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-5">
+        <h3 class="text-[18px] font-medium">Or keep it in the terminal</h3>
+        <p class="mt-2 max-w-[44ch] text-[16px] leading-[1.5] text-charcoal">
+          The CLI fetches the models, transcribes files and dictates from the microphone. Same engine, same dictionary.
+        </p>
+        <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/cli.md" class="mt-5 inline-flex rounded-btn border-2 border-ink bg-cream px-4 py-2.5 text-sm font-medium transition-colors hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+          CLI reference
+        </a>
+      </div>
+      <div class="lg:col-span-7">
+        <div class="rounded-lg border-2 border-ink bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
+          <span class="text-stone">$</span> flowvoice models<br>
+          &nbsp;&nbsp;[x] bn.tzf&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 38.3 MiB<br>
+          &nbsp;&nbsp;[x] en-ru-uk.tzf&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 36.5 MiB<br>
+          &nbsp;&nbsp;[x] silero_vad.onnx&nbsp;&nbsp;&nbsp; 2.1 MiB<br>
+          &nbsp;&nbsp;[x] tinylid.bin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 4.2 MiB<br>
+          &nbsp;&nbsp;[x] tinypar.tpar&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 0.8 MiB<br>
+          5/5 files present<br>
+          <span class="text-stone">$</span> flowvoice transcribe talk.wav --lang bn<br>
+          <span class="font-bengali">আজ সকালে আমি অফিসে গিয়েছিলাম।</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────  limits  ───────────────────────────── -->
+  <section class="mx-auto w-full max-w-[1200px] px-6 pt-16 md:pt-24">
+    <div class="rounded-card border-2 border-ink bg-cream p-7 md:p-10">
+      <h2 class="text-[20px] font-medium">What it does not do yet</h2>
+      <ul class="mt-6 grid gap-x-10 gap-y-4 text-[16px] leading-[1.5] text-charcoal md:grid-cols-2">
+        <li class="border-t-2 border-stone pt-4">
+          macOS and Windows code paths are written, but no package is built for them. Linux x86-64 is the only tested
+          build.
+        </li>
+        <li class="border-t-2 border-stone pt-4">
+          Global shortcuts are X11 today. On Wayland the widget works; the shortcut needs a compositor portal.
+        </li>
+        <li class="border-t-2 border-stone pt-4">
+          Builds are unsigned. macOS asks for Accessibility permission; Windows shows a SmartScreen warning until it is
+          signed.
+        </li>
+        <li class="border-t-2 border-stone pt-4">
+          No accounts, so no sync either. History is a JSON file on this disk and nothing leaves it.
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- ─────────────────────────────  footer  ───────────────────────────── -->
+<footer class="mx-auto mt-16 w-full max-w-[1200px] px-6 md:mt-24">
+  <div class="rounded-t-chamber border-2 border-b-0 border-ink bg-ink px-7 py-12 md:px-14 md:py-16">
+    <div class="grid gap-10 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <p class="flex items-center gap-2 font-semibold text-cream">
+          <svg viewBox="0 0 20 20" aria-hidden="true" class="h-5 w-5">
+            <rect x="1"  y="8"  width="2" height="4"  rx="1" fill="#ffffeb"></rect>
+            <rect x="5"  y="5"  width="2" height="10" rx="1" fill="#ffffeb"></rect>
+            <rect x="9"  y="2"  width="2" height="16" rx="1" fill="#ffffeb"></rect>
+            <rect x="13" y="6"  width="2" height="8"  rx="1" fill="#ffffeb"></rect>
+            <rect x="17" y="8"  width="2" height="4"  rx="1" fill="#ffffeb"></rect>
+          </svg>
+          FlowVoice
+        </p>
+        <p class="mt-4 max-w-[38ch] text-[16px] leading-[1.5] text-stone">
+          Built with <span class="text-ember" aria-hidden="true">❤️</span><span class="sr-only">love</span> by
+          <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker" class="text-cream underline decoration-stone/60 underline-offset-2 hover:decoration-cream">Sagar Karmoker</a>.
+          Recognition by <a target="_blank" rel="noreferrer" href="https://huggingface.co/TelegramMessenger/TinyASR" class="text-cream underline decoration-stone/60 underline-offset-2 hover:decoration-cream">TinyASR</a>.
+        </p>
+      </div>
+
+      <nav class="md:col-span-7 md:pl-10" aria-label="Footer">
+        <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          <div>
+            <p class="text-[13px] font-medium text-stone">Product</p>
+            <ul class="mt-3 space-y-2 text-[15px] text-cream">
+              <li><a href="#how" class="hover:underline">How it works</a></li>
+              <li><a href="#languages" class="hover:underline">Languages</a></li>
+              <li><a href="#measured" class="hover:underline">Benchmarks</a></li>
+              <li><a href="#install" class="hover:underline">Install</a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-stone">Docs</p>
+            <ul class="mt-3 space-y-2 text-[15px] text-cream">
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/installation.md" class="hover:underline">Installation</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/usage.md" class="hover:underline">Usage</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/models.md" class="hover:underline">Models</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/architecture.md" class="hover:underline">Architecture</a></li>
+            </ul>
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-stone">Code</p>
+            <ul class="mt-3 space-y-2 text-[15px] text-cream">
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice" class="hover:underline">Repository</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/releases" class="hover:underline">Releases</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/testing.md" class="hover:underline">Testing</a></li>
+              <li><a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice/blob/main/docs/roadmap.md" class="hover:underline">Roadmap</a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <div class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-stone/25 pt-6 text-[14px] text-stone">
+      <span>© 2026 Sagar Karmoker. Apache-2.0, models included.</span>
+      <span>Last measured 30 December 2026 on a Ryzen 5 5600G.</span>
+      <a target="_blank" rel="noreferrer" href="https://github.com/SagarKarmoker/FlowVoice" class="ml-auto hover:text-cream">github.com/SagarKarmoker/FlowVoice</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
