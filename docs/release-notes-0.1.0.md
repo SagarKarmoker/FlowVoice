@@ -76,9 +76,13 @@ English WER 5.9–10% on LibriSpeech clips, Bengali word-perfect on the longer c
 - `xdotool` (X11) or `ydotool`/`wtype` (Wayland) for insertion, unless using the typing mode.
 - ~270 MiB of disk for the models once downloaded; ~120 MiB of RAM while dictating.
 
+## Release package status
+
+- The universal macOS `.dmg` and Windows `.msi` / NSIS installer are built by GitHub Actions. These packages are
+  unsigned; the macOS app is not notarized.
+
 ## Not in this release
 
-- macOS (`.dmg`) and Windows (`.msi`) builds: the code paths exist but the packages have to be built on those systems.
 - Wayland-native global shortcuts (compositor portals), the optional LLM clean-up pass, code signing, auto-update.
 
 ## Verify
@@ -87,12 +91,13 @@ English WER 5.9–10% on LibriSpeech clips, Bengali word-perfect on the longer c
 sha256sum FlowVoice_0.1.0_amd64.deb FlowVoice_0.1.0_amd64.AppImage flowvoice-0.1.0-linux-x86_64.tar.gz
 ```
 
-`scripts/release.sh` appends the sha256 of each uploaded file to these notes, so a download can be verified:
+The platform workflows upload SHA-256 checksum files alongside their installers. After downloading an installer and
+its checksum file into the same directory, verify it with:
 
 ```bash
-sha256sum -c <<'EOF'
-<the lines from the Checksums section below>
-EOF
+sha256sum -c SHA256SUMS-linux.txt   # Ubuntu
+sha256sum -c SHA256SUMS-windows.txt # Windows (with sha256sum installed)
+shasum -a 256 -c "your-dmg-filename.dmg.sha256" # macOS (use the downloaded DMG's filename)
 ```
 
 Licences: FlowVoice Apache-2.0; TinyASR library and models Apache-2.0; training data mostly YODAS v3 (CC BY 3.0);

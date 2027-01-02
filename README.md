@@ -55,7 +55,7 @@ built locally — one command produces every artifact:
 
 ```bash
 ./scripts/package.sh --portable      # build locally
-./scripts/release.sh v0.1.0          # build and publish (needs an authenticated gh: GH_TOKEN or `gh auth login`)
+./scripts/release.sh v0.1.0          # publish; Actions builds packages (needs GH_TOKEN or `gh auth login`)
 ```
 
 ### Where the files are

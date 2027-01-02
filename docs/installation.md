@@ -26,14 +26,18 @@ compositor; the X11-style grab used here works on GNOME X11, most i3/sway setups
 
 ## Install files
 
-Nothing is published as a release yet, so the artifacts are built locally:
+When a GitHub release is published, Ubuntu, macOS, and Windows workflows build their installers and attach them with
+checksums. The Ubuntu workflow also attaches a portable tarball. To build locally:
 
 ```bash
 ./scripts/package.sh              # bundles for this OS
 ./scripts/package.sh --portable   # plus a tar.gz with both binaries
 ```
 
-### Linux (built and verified here)
+### Linux (Ubuntu x86-64)
+
+On release, GitHub Actions attaches a `.deb`, an AppImage, a portable tarball and `SHA256SUMS-linux.txt`. Locally,
+`./scripts/package.sh --portable` produces these same files.
 
 | Artifact | Path | Size | Installs |
 | --- | --- | --- | --- |
@@ -101,6 +105,9 @@ node --version                                  # 20+
 open target/release/bundle/dmg/FlowVoice_0.1.0_*.dmg    # drag FlowVoice into /Applications
 ```
 
+The release workflow builds a universal (Apple silicon + Intel) DMG on GitHub Actions and uploads it, together with
+its `.sha256` checksum, to the published GitHub release. The build is unsigned and not notarized.
+
 Apple silicon and Intel in one download, if both targets are installed:
 
 ```bash
@@ -126,8 +133,8 @@ and `~/.local/share/flowvoice`).
 
 ### Windows (built on Windows)
 
-Like macOS, the Windows installers cannot be produced on Linux: they are assembled by WiX and NSIS against MSVC
-output.
+The release workflow builds the MSI and NSIS installer on Windows and uploads them with `SHA256SUMS-windows.txt`.
+They cannot be produced on Linux: they are assembled by WiX and NSIS against MSVC output.
 
 **What a Windows machine needs**
 

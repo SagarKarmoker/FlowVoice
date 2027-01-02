@@ -1,0 +1,72 @@
+name: Build Ubuntu release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub release tag to upload the Ubuntu build to
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Ubuntu x64 packages
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/flowvoice-desktop/package-lock.json
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential curl file libasound2-dev libayatana-appindicator3-dev \
+            libgtk-3-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libsoup-3.0-dev \
+            librsvg2-dev patchelf xdotool
+
+      - name: Build packages
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: ./scripts/package.sh --portable
+
+      - name: Upload packages and checksums to GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          shopt -s nullglob
+          assets=(
+            target/release/bundle/deb/*.deb
+            target/release/bundle/appimage/*.AppImage
+            portable/flowvoice-*-linux-*.tar.gz
+          )
+          if [[ ${#assets[@]} -ne 3 ]]; then
+            echo "Expected a .deb, an AppImage, and a portable Linux tarball; found ${#assets[@]} files" >&2
+            exit 1
+          fi
+          : > SHA256SUMS-linux.txt
+          for asset in "${assets[@]}"; do
+            (cd "$(dirname "$asset")" && sha256sum "$(basename "$asset")") >> SHA256SUMS-linux.txt
+          done
+          gh release upload "$RELEASE_TAG" "${assets[@]}" SHA256SUMS-linux.txt --clobber
