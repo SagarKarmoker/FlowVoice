@@ -29,8 +29,8 @@ compositor; the X11-style grab used here works on GNOME X11, most i3/sway setups
 When a GitHub release is published, Ubuntu, macOS, and Windows workflows build their installers and attach them with
 checksums. The Ubuntu workflow also attaches a portable tarball. To build locally:
 
-To manually rebuild an existing release, run the relevant workflow from the Actions tab and select the exact release
-tag (for example, `v0.1.0`) in **Use workflow from**; do not add platform suffixes.
+To manually rebuild an existing release, run the relevant workflow from the Actions tab and enter its exact tag in
+`release_tag` (the current default is `v0.1.0`). Use the same tag for every platform; do not add platform suffixes.
 
 ```bash
 ./scripts/package.sh              # bundles for this OS

@@ -3,7 +3,13 @@ name: Build Windows release
 on:
   release:
     types: [published]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to upload to; use the same tag for every platform, without a platform suffix
+        required: true
+        default: v0.1.0
+        type: string
 
 permissions:
   contents: write
@@ -13,25 +19,24 @@ jobs:
     name: Build Windows x64 installers
     runs-on: windows-2022
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Verify selected release tag
+      - name: Verify release tag
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
-          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:REF_TYPE -ne "tag") {
-            throw "Select an existing release tag in the 'Use workflow from' selector (for example, v0.1.0)."
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
+            throw "Set release_tag to an existing release tag (for example, v0.1.0)."
           }
-          gh release view $env:RELEASE_TAG *> $null
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -ne 0) {
-            throw "Could not find or access GitHub release '$env:RELEASE_TAG'."
+            throw "Could not find or access release '$env:RELEASE_TAG'; use the same tag for all platforms."
           }
+
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -58,7 +63,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           $msiDir = "target\release\bundle\msi"
           $nsisDir = "target\release\bundle\nsis"

@@ -3,7 +3,13 @@ name: Build macOS release
 on:
   release:
     types: [published]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to upload to; use the same tag for every platform, without a platform suffix
+        required: true
+        default: v0.1.0
+        type: string
 
 permissions:
   contents: write
@@ -13,26 +19,25 @@ jobs:
     name: Build universal macOS DMG
     runs-on: macos-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-
-      - name: Verify selected release tag
+      - name: Verify release tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REF_TYPE" != tag ]]; then
-            echo "Select an existing release tag in the 'Use workflow from' selector (for example, v0.1.0)." >&2
+          if [[ -z "$RELEASE_TAG" ]]; then
+            echo "Set release_tag to an existing release tag (for example, v0.1.0)." >&2
             exit 1
           fi
-          if ! gh release view "$RELEASE_TAG" >/dev/null; then
-            echo "Could not find or access GitHub release '$RELEASE_TAG'." >&2
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+            echo "Could not find or access release '$RELEASE_TAG'; use the same tag for all platforms." >&2
             exit 1
           fi
+
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -75,6 +80,6 @@ jobs:
       - name: Upload DMG to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
           DMG_PATH: ${{ steps.dmg.outputs.path }}
         run: gh release upload "$RELEASE_TAG" "$DMG_PATH" "$DMG_PATH.sha256" --clobber
