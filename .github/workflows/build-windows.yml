@@ -3,12 +3,7 @@ name: Build Windows release
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: Existing GitHub release tag to upload the Windows build to
-        required: true
-        type: string
+  workflow_dispatch: {}
 
 permissions:
   contents: write
@@ -21,7 +16,22 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+          ref: ${{ github.ref }}
+
+      - name: Verify selected release tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:REF_TYPE -ne "tag") {
+            throw "Select an existing release tag in the 'Use workflow from' selector (for example, v0.1.0)."
+          }
+          gh release view $env:RELEASE_TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not find or access GitHub release '$env:RELEASE_TAG'."
+          }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -48,7 +58,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $msiDir = "target\release\bundle\msi"
           $nsisDir = "target\release\bundle\nsis"
